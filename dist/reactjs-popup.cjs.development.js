@@ -26,6 +26,48 @@ function _extends() {
   return _extends.apply(this, arguments);
 }
 
+function _unsupportedIterableToArray(o, minLen) {
+  if (!o) return;
+  if (typeof o === "string") return _arrayLikeToArray(o, minLen);
+  var n = Object.prototype.toString.call(o).slice(8, -1);
+  if (n === "Object" && o.constructor) n = o.constructor.name;
+  if (n === "Map" || n === "Set") return Array.from(o);
+  if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen);
+}
+
+function _arrayLikeToArray(arr, len) {
+  if (len == null || len > arr.length) len = arr.length;
+
+  for (var i = 0, arr2 = new Array(len); i < len; i++) arr2[i] = arr[i];
+
+  return arr2;
+}
+
+function _createForOfIteratorHelperLoose(o, allowArrayLike) {
+  var it;
+
+  if (typeof Symbol === "undefined" || o[Symbol.iterator] == null) {
+    if (Array.isArray(o) || (it = _unsupportedIterableToArray(o)) || allowArrayLike && o && typeof o.length === "number") {
+      if (it) o = it;
+      var i = 0;
+      return function () {
+        if (i >= o.length) return {
+          done: true
+        };
+        return {
+          done: false,
+          value: o[i++]
+        };
+      };
+    }
+
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+
+  it = o[Symbol.iterator]();
+  return it.next.bind(it);
+}
+
 var useOnEscape = function useOnEscape(handler, active) {
   if (active === void 0) {
     active = true;
@@ -290,37 +332,27 @@ var getTooltipBoundary = function getTooltipBoundary(keepTooltipInside) {
 var calculatePosition = function calculatePosition(triggerBounding, ContentBounding, position, arrow, _ref2, keepTooltipInside) {
   var offsetX = _ref2.offsetX,
       offsetY = _ref2.offsetY;
-  var bestCoords = {
-    arrowLeft: '0%',
-    arrowTop: '0%',
-    left: 0,
-    top: 0,
-    transform: 'rotate(135deg)'
-  };
-  var i = 0;
   var wrapperBox = getTooltipBoundary(keepTooltipInside);
-  var positions = Array.isArray(position) ? position : [position]; // keepTooltipInside would be activated if the  keepTooltipInside exist or the position is Array
+  var positions = Array.isArray(position) ? position : [position];
+  var candidates = keepTooltipInside ? [].concat(positions, POSITION_TYPES) : positions;
+  var bestCoords;
+  var minOverflow = Infinity;
 
-  if (keepTooltipInside || Array.isArray(position)) positions = [].concat(positions, POSITION_TYPES); // add viewPort for WarpperBox
-  // wrapperBox.top = wrapperBox.top + window.scrollY;
-  // wrapperBox.left = wrapperBox.left + window.scrollX;
-
-  while (i < positions.length) {
-    bestCoords = getCoordinatesForPosition(triggerBounding, ContentBounding, positions[i], arrow, {
+  for (var _iterator = _createForOfIteratorHelperLoose(candidates.length ? candidates : POSITION_TYPES), _step; !(_step = _iterator()).done;) {
+    var candidate = _step.value;
+    var coords = getCoordinatesForPosition(triggerBounding, ContentBounding, candidate, arrow, {
       offsetX: offsetX,
       offsetY: offsetY
     });
-    var contentBox = {
-      top: bestCoords.top,
-      left: bestCoords.left,
-      width: ContentBounding.width,
-      height: ContentBounding.height
-    };
+    var overflow = Math.max(0, wrapperBox.top - coords.top) + Math.max(0, wrapperBox.left - coords.left) + Math.max(0, coords.top + ContentBounding.height - (wrapperBox.top + wrapperBox.height)) + Math.max(0, coords.left + ContentBounding.width - (wrapperBox.left + wrapperBox.width));
 
-    if (contentBox.top <= wrapperBox.top || contentBox.left <= wrapperBox.left || contentBox.top + contentBox.height >= wrapperBox.top + wrapperBox.height || contentBox.left + contentBox.width >= wrapperBox.left + wrapperBox.width) {
-      i++;
-    } else {
-      break;
+    if (overflow === 0) {
+      return coords;
+    }
+
+    if (overflow < minOverflow) {
+      minOverflow = overflow;
+      bestCoords = coords;
     }
   }
 

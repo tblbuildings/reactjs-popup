@@ -145,55 +145,52 @@ const calculatePosition = (
   { offsetX, offsetY }: { offsetX: number; offsetY: number },
   keepTooltipInside: string | boolean
 ): CordsType => {
-  let bestCoords: CordsType = {
-    arrowLeft: '0%',
-    arrowTop: '0%',
-    left: 0,
-    top: 0,
-    transform: 'rotate(135deg)',
-  };
-  let i = 0;
   const wrapperBox = getTooltipBoundary(keepTooltipInside);
-  let positions = Array.isArray(position) ? position : [position];
+  const positions = Array.isArray(position) ? position : [position];
 
-  // keepTooltipInside would be activated if the  keepTooltipInside exist or the position is Array
-  if (keepTooltipInside || Array.isArray(position))
-    positions = [...positions, ...POSITION_TYPES];
+  const candidates = keepTooltipInside
+    ? [...positions, ...POSITION_TYPES]
+    : positions;
 
-  // add viewPort for WarpperBox
-  // wrapperBox.top = wrapperBox.top + window.scrollY;
-  // wrapperBox.left = wrapperBox.left + window.scrollX;
+  let bestCoords: CordsType | undefined;
+  let minOverflow = Infinity;
 
-  while (i < positions.length) {
-    bestCoords = getCoordinatesForPosition(
+  for (const candidate of candidates.length ? candidates : POSITION_TYPES) {
+    const coords = getCoordinatesForPosition(
       triggerBounding,
       ContentBounding,
-      positions[i],
+      candidate,
       arrow,
       { offsetX, offsetY }
     );
 
-    const contentBox = {
-      top: bestCoords.top,
-      left: bestCoords.left,
-      width: ContentBounding.width,
-      height: ContentBounding.height,
-    };
+    const overflow =
+      Math.max(0, wrapperBox.top - coords.top) +
+      Math.max(0, wrapperBox.left - coords.left) +
+      Math.max(
+        0,
+        coords.top +
+          ContentBounding.height -
+          (wrapperBox.top + wrapperBox.height)
+      ) +
+      Math.max(
+        0,
+        coords.left +
+          ContentBounding.width -
+          (wrapperBox.left + wrapperBox.width)
+      );
 
-    if (
-      contentBox.top <= wrapperBox.top ||
-      contentBox.left <= wrapperBox.left ||
-      contentBox.top + contentBox.height >=
-        wrapperBox.top + wrapperBox.height ||
-      contentBox.left + contentBox.width >= wrapperBox.left + wrapperBox.width
-    ) {
-      i++;
-    } else {
-      break;
+    if (overflow === 0) {
+      return coords;
+    }
+
+    if (overflow < minOverflow) {
+      minOverflow = overflow;
+      bestCoords = coords;
     }
   }
 
-  return bestCoords;
+  return bestCoords!;
 };
 
 export default calculatePosition;
