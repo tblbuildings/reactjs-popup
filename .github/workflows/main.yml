@@ -43,6 +43,9 @@ jobs:
         env:
           CI: true
 
+      - name: Allow publishing dist
+        run: sed -i '/^dist$/d' .gitignore
+
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@4.1.3
         with:
