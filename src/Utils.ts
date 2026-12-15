@@ -169,13 +169,15 @@ const calculatePosition = (
       Math.max(0, wrapperBox.left - coords.left) +
       Math.max(
         0,
-        coords.top + ContentBounding.height -
-        (wrapperBox.top + wrapperBox.height)
+        coords.top +
+          ContentBounding.height -
+          (wrapperBox.top + wrapperBox.height)
       ) +
       Math.max(
         0,
-        coords.left + ContentBounding.width -
-        (wrapperBox.left + wrapperBox.width)
+        coords.left +
+          ContentBounding.width -
+          (wrapperBox.left + wrapperBox.width)
       );
 
     if (overflow === 0) {
